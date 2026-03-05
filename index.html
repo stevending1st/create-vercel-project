@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vercel 项目创建工具 (含查重)</title>
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --primary-color: #000;
+            --success-color: #0070f3;
+            --warning-color: #f5a623;
+            --error-color: #e00;
+            --border-color: #ddd;
+            --code-bg: #f0f0f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 550px;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            outline: 2px solid var(--primary-color);
+            border-color: transparent;
+        }
+
+        button.primary-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            margin-top: 10px;
+        }
+
+        button.primary-btn:hover {
+            opacity: 0.9;
+        }
+
+        button.primary-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 结果区域样式 */
+        .result-area {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .result-area.success {
+            display: block;
+        }
+
+        .result-area.warning {
+            display: block;
+            background: #fff8e1;
+            border: 1px solid var(--warning-color);
+            padding: 1rem;
+            border-radius: 6px;
+        }
+
+        .result-area.error {
+            display: block;
+            color: var(--error-color);
+            background: #fff0f0;
+            padding: 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--error-color);
+        }
+
+        /* 关键信息卡片 */
+        .info-card {
+            background: #fafafa;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-content {
+            overflow: hidden;
+            margin-right: 10px;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-family: "Menlo", "Consolas", monospace;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 复制按钮样式 */
+        .copy-btn {
+            background: white;
+            border: 1px solid var(--border-color);
+            color: #555;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .copy-btn.copied {
+            background-color: var(--success-color);
+            color: white;
+            border-color: var(--success-color);
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .note {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .json-block {
+            margin-top: 15px;
+            background: #2d2d2d;
+            color: #ccc;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            max-height: 150px;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .json-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .status-badge.existing {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        .status-badge.new {
+            background-color: var(--success-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>创建 Vercel 项目 (智能查重)</h1>
+    
+    <div class="form-group">
+        <label for="token">Vercel Token</label>
+        <input type="password" id="token" placeholder="输入您的 Access Token">
+    </div>
+
+    <div class="form-group">
+        <label for="teamId">Team ID (可选)</label>
+        <input type="text" id="teamId" placeholder="留空则创建在个人账户下">
+    </div>
+
+    <div class="form-group">
+        <label for="projectName">项目名称</label>
+        <input type="text" id="projectName" placeholder="例如：my-app-2026">
+        <div class="note">系统将先检查此名称是否已被占用。</div>
+    </div>
+
+    <button id="createBtn" class="primary-btn" onclick="handleCreate()">检查并创建项目</button>
+    <div id="loading" class="loading">正在处理中...</div>
+
+    <div id="result" class="result-area">
+        <!-- 成功结果 (新建) -->
+        <div id="successContent" style="display:none;">
+            <div style="text-align:center; margin-bottom:15px;">
+                <span class="status-badge new">✅ 新项目创建成功</span>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-content">
+                    <div class="info-label">Project ID</div>
+                    <div class="info-value" id="val-projectId">-</div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('val-projectId', this)">复制</button>
+            </div>
+
+            <div class="info-card">
+                <div class="info-content">
+                    <div class="info-label">Owner ID (Account)</div>
+                    <div class="info-value" id="val-accountId">-</div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('val-accountId', this)">复制</button>
+            </div>
+
+            <div class="info-card">
+                <div class="info-content">
+                    <div class="info-label">Project Name</div>
+                    <div class="info-value" id="val-name">-</div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('val-name', this)">复制</button>
+            </div>
+
+            <div class="json-block">
+                <div class="json-header">
+                    <span>完整响应 JSON</span>
+                    <button class="copy-btn" style="color:#fff; border-color:#555;" onclick="copyRawJson(this)">复制 JSON</button>
+                </div>
+                <pre id="rawJson"></pre>
+            </div>
+        </div>
+
+        <!-- 警告结果 (已存在) -->
+        <div id="existingContent" style="display:none;">
+            <div style="text-align:center; margin-bottom:15px;">
+                <span class="status-badge existing">⚠️ 项目名称已存在</span>
+                <p style="font-size:0.9rem; margin:5px 0 0 0; color:#555;">未执行创建操作，以下是现有项目信息：</p>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-content">
+                    <div class="info-label">Existing Project ID</div>
+                    <div class="info-value" id="exist-val-projectId">-</div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('exist-val-projectId', this)">复制</button>
+            </div>
+
+            <div class="info-card">
+                <div class="info-content">
+                    <div class="info-label">Owner ID (Account)</div>
+                    <div class="info-value" id="exist-val-accountId">-</div>
+                </div>
+                <button class="copy-btn" onclick="copyToClipboard('exist-val-accountId', this)">复制</button>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-content">
+                    <div class="info-label">Created At</div>
+                    <div class="info-value" id="exist-val-created">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 错误结果 -->
+        <div id="errorContent" style="display:none;"></div>
+    </div>
+</div>
+
+<script>
+    let currentRawJson = "";
+
+    async function handleCreate() {
+        const token = document.getElementById('token').value.trim();
+        const teamId = document.getElementById('teamId').value.trim();
+        const projectName = document.getElementById('projectName').value.trim();
+        
+        const resultDiv = document.getElementById('result');
+        const successContent = document.getElementById('successContent');
+        const existingContent = document.getElementById('existingContent');
+        const errorContent = document.getElementById('errorContent');
+        const loadingDiv = document.getElementById('loading');
+        const btn = document.getElementById('createBtn');
+
+        // 重置
+        resultDiv.className = 'result-area';
+        successContent.style.display = 'none';
+        existingContent.style.display = 'none';
+        errorContent.style.display = 'none';
+        
+        if (!token) { alert("请输入 Token"); return; }
+        if (!projectName) { alert("请输入项目名称"); return; }
+
+        btn.disabled = true;
+        loadingDiv.style.display = 'block';
+        loadingDiv.textContent = "正在检查项目名称是否可用...";
+
+        try {
+            // 1. 构建检查 URL (GET /v9/projects/{name})
+            let checkUrl = `https://api.vercel.com/v9/projects/${encodeURIComponent(projectName)}`;
+            const params = new URLSearchParams();
+            if (teamId) params.append('teamId', teamId);
+            if (params.toString()) checkUrl += '?' + params.toString();
+
+            // 2. 发起检查请求
+            const checkResponse = await fetch(checkUrl, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (checkResponse.status === 200) {
+                // 情况 A: 项目已存在
+                const data = await checkResponse.json();
+                showExisting(data);
+            } else if (checkResponse.status === 404) {
+                // 情况 B: 项目不存在，可以创建
+                loadingDiv.textContent = "名称可用，正在创建新项目...";
+                
+                let createUrl = 'https://api.vercel.com/v11/projects';
+                const createParams = new URLSearchParams();
+                if (teamId) createParams.append('teamId', teamId);
+                if (createParams.toString()) createUrl += '?' + createParams.toString();
+
+                const payload = { name: projectName };
+
+                const createResponse = await fetch(createUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const createData = await createResponse.json();
+                currentRawJson = JSON.stringify(createData, null, 2);
+
+                if (createResponse.ok) {
+                    showSuccess(createData);
+                } else {
+                    throw new Error(createData.message || createData.error || `HTTP ${createResponse.status}`);
+                }
+
+            } else if (checkResponse.status === 401) {
+                throw new Error("Token 无效或已过期 (401 Unauthorized)");
+            } else if (checkResponse.status === 403) {
+                throw new Error("没有权限访问该项目或团队 (403 Forbidden)");
+            } else {
+                const errData = await checkResponse.json().catch(() => ({}));
+                throw new Error(errData.message || `检查失败：HTTP ${checkResponse.status}`);
+            }
+
+        } catch (error) {
+            resultDiv.classList.add('error');
+            errorContent.innerHTML = `<strong>❌ 操作失败:</strong><br>${error.message}`;
+            errorContent.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            loadingDiv.style.display = 'none';
+            loadingDiv.textContent = "正在处理中...";
+        }
+    }
+
+    function showSuccess(data) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.classList.add('success');
+        
+        document.getElementById('val-projectId').textContent = data.id;
+        document.getElementById('val-accountId').textContent = data.accountId;
+        document.getElementById('val-name').textContent = data.name;
+        document.getElementById('rawJson').textContent = currentRawJson;
+
+        document.getElementById('successContent').style.display = 'block';
+    }
+
+    function showExisting(data) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.classList.add('warning');
+        
+        document.getElementById('exist-val-projectId').textContent = data.id;
+        document.getElementById('exist-val-accountId').textContent = data.accountId;
+        document.getElementById('exist-val-created').textContent = new Date(data.createdAt).toLocaleString();
+
+        document.getElementById('existingContent').style.display = 'block';
+    }
+
+    function copyToClipboard(elementId, btnElement) {
+        const text = document.getElementById(elementId).textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            showCopiedFeedback(btnElement);
+        }).catch(err => {
+            console.error('复制失败', err);
+            alert('复制失败，请手动选择复制');
+        });
+    }
+
+    function copyRawJson(btnElement) {
+        if (!currentRawJson) return;
+        navigator.clipboard.writeText(currentRawJson).then(() => {
+            showCopiedFeedback(btnElement);
+        }).catch(err => {
+            alert('复制失败');
+        });
+    }
+
+    function showCopiedFeedback(btn) {
+        const originalText = btn.textContent;
+        btn.textContent = "已复制！";
+        btn.classList.add('copied');
+        
+        setTimeout(() => {
+            btn.textContent = originalText;
+            btn.classList.remove('copied');
+        }, 2000);
+    }
+</script>
+
+</body>
+</html>
